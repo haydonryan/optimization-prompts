@@ -112,6 +112,7 @@ optimization-prompts/
 │       ├── iteration.md
 │       ├── lazy-initialization.md
 │       ├── parsing-formatting.md
+│       ├── smallvec-inline-storage.md
 │       ├── sort-key-caching.md
 │       ├── sorted-membership-binary-search.md
 │       └── vectorization.md
