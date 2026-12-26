@@ -112,6 +112,7 @@ optimization-prompts/
 │       ├── iteration.md
 │       ├── lazy-initialization.md
 │       ├── parsing-formatting.md
+│       ├── sort-key-caching.md
 │       └── vectorization.md
 ├── cpp/                 # C++ prompts
 │   └── ownership-raii.md  # memory leaks + manual ownership → RAII
