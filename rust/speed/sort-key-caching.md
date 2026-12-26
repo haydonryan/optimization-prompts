@@ -29,9 +29,10 @@ Propose `sort_by_cached_key` when the key closure recomputes expensive work on e
 comparison:
 
 - **Allocations**: `.to_string()`, `format!`, `.to_lowercase()` / `.to_ascii_lowercase()`,
-  `.to_string_lossy().to_string()`, `.to_string_lossy().replace(...)`, `.clone()` of a
-  `String` / `Vec` / `PathBuf`, `std::fs::DirEntry::file_name` (`OsString`),
-  `DirEntry::path` (`PathBuf`), `.to_owned()`, `collect()`.
+  `.to_string_lossy().to_string()`, `.to_string_lossy().replace(...)`,
+  `std::fs::DirEntry::file_name` (`OsString`), `DirEntry::path` (`PathBuf`), `.to_owned()`,
+  `collect()`. (A plain field `.clone()` is not a caching candidate — use the comparator
+  rule below.)
 - **Parsing / splitting**: `parse::<T>()`, `split` / `rsplit_once` followed by parse,
   `file_stem`, `strip_prefix`, path component walks, `encode_utf16().count()` /
   `chars().count()`, numeric/enum parsing helpers.
@@ -42,11 +43,15 @@ comparison:
 - **Derived state**: `HashSet` construction, parent-chain walks, and helper calls that are
   not O(1).
 
-Prefer avoiding the key work entirely when a cheaper form exists:
+Prefer avoiding the key work entirely when a cheaper form exists, and make that the
+proposal — do **not** propose `sort_by_cached_key` for these:
 
-- Field clone key (`sort_by_key(|x| x.name.clone())`) -> comparator
-  (`sort_by(|a, b| a.name.cmp(&b.name))`), which allocates nothing.
-- JSON/string field key (`sort_by_key(|x| x["name"].to_string())`) -> compare borrowed
+- **Field clone key** (`sort_by_key(|x| x.name.clone())`, or any key that merely copies
+  an owned field) -> comparator `sort_by(|a, b| a.name.cmp(&b.name))` (or
+  `.cmp(&b.name.as_str())` via the borrow). Zero allocation, no cached key Vec. Apply
+  this to `.clone()` keys everywhere: the comparator beats both `sort_by_key` and
+  `sort_by_cached_key`.
+- **JSON/string field key** (`sort_by_key(|x| x["name"].to_string())`) -> compare borrowed
   `.as_str()` / `.as_bytes()`.
 - Use `sort_by_cached_key` only when the key must be transformed (lowercased, parsed,
   looked up) and cannot be compared directly.
